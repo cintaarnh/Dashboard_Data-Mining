@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FSVA-TYPOLOGY 2025 | Dashboard Pemetaan Tipologi Ketahanan & Kerentanan Pangan Indonesia</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Leaflet.js CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #f8fafc 45%, #fffbeb 100%);
+            color: #1e293b;
+        }
+
+        /* Custom Light Scrollbar */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 6px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Leaflet Map Custom Dark Styling */
+        .leaflet-container {
+            background-color: #090d16 !important;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            border-radius: 0.85rem;
+        }
+        .leaflet-popup-content-wrapper {
+            background: rgba(15, 23, 42, 0.96) !important;
+            color: #f8fafc !important;
+            border: 1px solid #334155 !important;
+            border-radius: 14px !important;
+            box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.5) !important;
+            backdrop-filter: blur(8px);
+        }
+        .leaflet-popup-tip {
+            background: #0f172a !important;
+        }
+        .leaflet-popup-close-button {
+            color: #94a3b8 !important;
+        }
+        .leaflet-popup-close-button:hover {
+            color: #ffffff !important;
+        }
+        .leaflet-control-zoom a {
+            background-color: rgba(15, 23, 42, 0.9) !important;
+            color: #e2e8f0 !important;
+            border-color: #334155 !important;
+        }
+        .leaflet-control-zoom a:hover {
+            background-color: #1e293b !important;
+            color: #ffffff !important;
+        }
+        .leaflet-control-attribution {
+            background: rgba(15, 23, 42, 0.75) !important;
+            color: #94a3b8 !important;
+        }
+        .leaflet-control-attribution a {
+            color: #38bdf8 !important;
+        }
+
+        /* Pulse Marker Animation */
+        .pulse-marker-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            width: 36px;
+            height: 36px;
+        }
+        .pulse-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            position: absolute;
+            border: 2px solid #ffffff;
+            z-index: 3;
+        }
+        .pulse-halo {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            position: absolute;
+            opacity: 0.16;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .pulse-ring {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            position: absolute;
+            animation: spatial-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+            opacity: 0.45;
+            z-index: 2;
+        }
+        @keyframes spatial-ping {
+            75%, 100% {
+                transform: scale(1.9);
+                opacity: 0;
+            }
+        }
+
+        /* Bright Elevated Cards */
+        .bright-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.95);
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+        }
+        .bright-card-hover {
+            transition: all 0.25s ease-in-out;
+        }
+        .bright-card-hover:hover {
+            border-color: #38bdf8;
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px -6px rgba(14, 165, 233, 0.15);
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-14 antialiased selection:bg-sky-500 selection:text-white">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-50 border-b border-sky-100 bg-white/90 backdrop-blur-md shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- Brand Title -->
+                <div class="flex items-center space-x-3.5">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-sky-500 via-teal-400 to-amber-400 flex items-center justify-center shadow-md shadow-sky-500/20">
+                        <i class="fa-solid fa-wheat-awn text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <h1 class="text-xl font-extrabold tracking-tight text-slate-900">FSVA<span class="text-sky-600">-TYPOLOGY</span></h1>
+                            
+                        </div>
+                        <p class="text-xs text-slate-500 font-medium">Sistem Pemetaan Tipologi Ketahanan &amp; Kerentanan Pangan</p>
+                    </div>
+                </div>
+
+                <!-- Header Meta & Actions -->
+                <div class="hidden md:flex items-center space-x-6">
+                    <div class="text-right border-r border-slate-200 pr-6">
+                        <span class="text-[11px] text-slate-400 font-semibold block">Cakupan Wilayah</span>
+                        <span class="text-xs font-bold text-sky-600"><i class="fa-solid fa-map-location-dot mr-1"></i>38 Provinsi Indonesia</span>
+                    </div>
+                    <div class="text-right border-r border-slate-200 pr-6">
+                        <span class="text-[11px] text-slate-400 font-semibold block">Rata-rata IKP Nasional</span>
+                        <span class="text-xs font-bold text-emerald-600">76,12 (Tahan Pangan)</span>
+                    </div>
+                    <button id="btnExportCSV" class="bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center space-x-2 shadow-md shadow-sky-500/25 cursor-pointer">
+                        <i class="fa-solid fa-file-csv text-sm"></i>
+                        <span>Export Data CSV</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+        <!-- HERO HIGHLIGHT BANNER: Pemetaan Tipologi Ketahanan & Kerentanan Pangan FSVA 2025 -->
+        <section class="relative overflow-hidden rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-emerald-950/20 bg-slate-900"
+                 style="background-image: linear-gradient(95deg, rgba(6, 44, 30, 0.88) 0%, rgba(6, 78, 59, 0.78) 55%, rgba(15, 23, 42, 0.65) 100%), url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=1920&q=85'); background-size: cover; background-position: center;">
+            <!-- Decorative Glow Orbs -->
+            <div class="absolute -right-12 -top-12 h-56 w-56 rounded-full bg-emerald-400/15 blur-2xl pointer-events-none"></div>
+            <div class="absolute right-1/3 -bottom-16 h-48 w-48 rounded-full bg-amber-300/15 blur-2xl pointer-events-none"></div>
+
+            <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="space-y-3.5 max-w-3xl">
+                    <div class="inline-flex flex-wrap items-center gap-2">
+                        <span class="px-3.5 py-1 rounded-full text-[11px] font-extrabold bg-[#facc15] text-slate-900 shadow-sm uppercase tracking-wider">
+                            <i class="fa-solid fa-scale-balanced mr-1.5"></i> Food Security and Vulnerability Atlas (FSVA) 2025
+                        </span>
+                        <span class="px-3.5 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white backdrop-blur-sm border border-white/25">
+                            K-Means vs. Hierarchical vs. Fuzzy C-Means
+                        </span>
+                    </div>
+                    <h2 class="text-xl sm:text-[26px] font-extrabold leading-tight tracking-tight text-white">
+                        Pemetaan Tipologi Ketahanan dan Kerentanan Pangan di Indonesia Menggunakan K-Means, Hierarchical Clustering, dan Fuzzy C-Means Berdasarkan FSVA 2025
+                    </h2>
+                    <p class="text-xs sm:text-sm text-emerald-50/95 leading-relaxed">
+                        Dashboard ini mengintegrasikan <strong class="text-white">9 indikator utama FSVA 2025</strong> (Rasio Konsumsi Normatif/NCPR, Kemiskinan, Pengeluaran Pangan, Tanpa Listrik, Tanpa Air Bersih, Lama Sekolah Perempuan, Rasio Tenaga Kesehatan, Angka Harapan Hidup, dan Stunting) untuk membandingkan partisi tegas <strong class="text-white">K-Means</strong>, hierarki aglomeratif <strong class="text-white">Ward's Linkage</strong>, dan derajat keanggotaan bertingkat <strong class="text-white">Fuzzy C-Means</strong>.
+                    </p>
+                </div>
+
+                <!-- Method Comparison Toggle & Validation Summary Card -->
+                <div class="bg-white/95 text-slate-800 p-4 sm:p-5 rounded-2xl shadow-lg border border-white/50 min-w-[300px] lg:max-w-sm space-y-3 shrink-0">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-700">
+                            <i class="fa-solid fa-code-compare mr-1"></i> Mode Algoritma Klaster
+                        </span>
+                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold">k = 3 Tipologi</span>
+                    </div>
+
+                    <!-- Switcher 3 Methods: K-Means, Hierarchical, FCM -->
+                    <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
+                        <button id="btnModeKMeans" class="method-switch-btn py-2 px-1.5 rounded-lg text-[11px] font-extrabold bg-sky-600 text-white shadow-sm transition cursor-pointer">
+                            K-Means
+                        </button>
+                        <button id="btnModeHier" class="method-switch-btn py-2 px-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                            Hierarchical
+                        </button>
+                        <button id="btnModeFCM" class="method-switch-btn py-2 px-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                            Fuzzy (FCM)
+                        </button>
+                    </div>
+
+                    <div id="methodSummaryBox" class="text-[11px] text-slate-600 space-y-1.5 bg-sky-50/80 p-3 rounded-xl border border-sky-100">
+                        <div class="flex justify-between">
+                            <span>Silhouette Score:</span>
+                            <strong class="text-sky-700" id="metricSilhouette">0,394 (K-Means)</strong>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Davies-Bouldin Index:</span>
+                            <strong class="text-emerald-700" id="metricDBI">1,042 (Terbaik)</strong>
+                        </div>
+                        <p class="text-[10px] text-slate-500 pt-1 border-t border-sky-200/70" id="metricDesc">
+                            Mengelompokkan 38 provinsi ke 3 tipologi FSVA berdasarkan jarak centroid minimum pada 9 indikator terstandarisasi (Z-Score).
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        
+<!-- Executive Summary KPI Cards (Colorful Bright Style) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+    <!-- IKP NASIONAL -->
+    <div class="bright-card bright-card-hover p-5 rounded-2xl border-l-4 border-l-sky-500 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Rata-Rata IKP Nasional</p>
+                <h3 class="text-2xl font-extrabold text-slate-900 mt-1">76,12 <span class="text-sm font-semibold text-slate-400">/ 100</span></h3>
+            </div>
+            <div class="p-3 bg-sky-100 text-sky-600 rounded-2xl"><i class="fa-solid fa-shield-heart text-xl"></i></div>
+        </div>
+        <p class="text-xs text-slate-500 mt-2">Kondisi Pangan Nasional: <span class="text-sky-600 font-bold">Surplus</span></p>
+    </div>
+
+    <!-- STUNTING -->
+    <div class="bright-card bright-card-hover p-5 rounded-2xl border-l-4 border-l-teal-500 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Rata-Rata Stunting FSVA</p>
+                <h3 class="text-2xl font-extrabold text-teal-600 mt-1">22,84 <span class="text-xs font-semibold text-slate-500">% Balita</span></h3>
+            </div>
+            <div class="p-3 bg-teal-100 text-teal-600 rounded-2xl"><i class="fa-solid fa-child-reaching text-xl"></i></div>
+        </div>
+        <p class="text-xs text-slate-500 mt-2">Kemiskinan Nasional: <span class="text-teal-700 font-bold">10,85%</span></p>
+    </div>
+
+    <!-- TIPOLOGI RENTAN -->
+    <div class="bright-card bright-card-hover p-5 rounded-2xl border-l-4 border-l-rose-500 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Tipologi Rentan Pangan (C1)</p>
+                <h3 class="text-2xl font-extrabold text-rose-600 mt-1" id="kpiCriticalCount">8 Provinsi</h3>
+            </div>
+            <div class="p-3 bg-rose-100 text-rose-600 rounded-2xl"><i class="fa-solid fa-triangle-exclamation text-xl"></i></div>
+        </div>
+        <p class="text-xs text-rose-600 font-medium mt-2 flex items-center gap-1"><i class="fa-solid fa-circle-exclamation"></i> Tingkat Kerentanan Pangan Tinggi</p>
+    </div>
+
+    <!-- WILAYAH RENTAN TERTINGGI -->
+    <div class="bright-card bright-card-hover p-5 rounded-2xl border-l-4 border-l-amber-500 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Kerentanan Tertinggi #1</p>
+                <h3 class="text-xl font-extrabold text-amber-600 mt-1 truncate" id="kpiTopRegion">Papua Pegunungan</h3>
+            </div>
+            <div class="p-3 bg-amber-100 text-amber-600 rounded-2xl"><i class="fa-solid fa-ranking-star text-xl"></i></div>
+        </div>
+        <div class="mt-2 flex items-center justify-between text-xs text-slate-500">
+            <span>Skor IKP: <strong class="text-amber-600" id="kpiTopScore">33,45</strong></span>
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[10px]" id="kpiActiveFilterLabel">Semua Tipologi</span>
+        </div>
+    </div>
+
+</div>
+
+        
+<!-- DASHBOARD SINTESIS CLUSTERING FSVA 2025 -->
+<div class="w-full p-4 rounded-3xl bg-slate-50">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- LEFT: DATA SUMMARY -->
+        <div class="lg:col-span-3 flex flex-col gap-3">
+
+            <div class="bg-white rounded-2xl shadow-sm border-l-4 border-emerald-800 p-5 flex-1 flex flex-col justify-center text-center">
+                <span class="text-xs font-bold text-slate-500 uppercase">Jumlah Wilayah</span>
+                <strong class="text-4xl font-extrabold text-emerald-900 mt-1">514</strong>
+                <span class="text-xs text-slate-400 mt-1">Kabupaten/Kota</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <div class="bg-white rounded-2xl shadow-sm border-t-4 border-amber-500 p-4 text-center">
+                    <span class="text-[11px] font-bold text-slate-500">PROVINSI</span>
+                    <strong class="block text-3xl font-extrabold text-slate-800">38</strong>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border-t-4 border-amber-500 p-4 text-center">
+                    <span class="text-[11px] font-bold text-slate-500">JUMLAH KLASTER</span>
+                    <strong class="block text-3xl font-extrabold text-slate-800">2</strong>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border-l-4 border-emerald-800 p-5 flex-1 flex flex-col justify-center text-center">
+                <span class="text-xs font-bold text-slate-500 uppercase">Tahun Analisis</span>
+                <strong class="text-4xl font-extrabold text-emerald-900 mt-1">2025</strong>
+                <span class="text-xs text-slate-400 mt-1">Data FSVA</span>
+            </div>
+        </div>
+
+        <!-- CENTER: EVALUATION -->
+        <div class="lg:col-span-6 flex flex-col gap-3">
+
+            <div class="rounded-2xl p-5 text-center text-white shadow-sm"
+                 style="background:linear-gradient(110deg,#075c48,#218d76)">
+                <h3 class="font-extrabold text-base">
+                    Perbandingan Kinerja Metode Clustering
+                </h3>
+                <p class="text-xs text-white/80 mt-1">
+                    K-Means, Hierarchical Ward, dan Fuzzy C-Means
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+
+                <!-- KMEANS -->
+                <div class="bg-white rounded-2xl border-2 border-emerald-400 p-4 shadow-sm flex flex-col justify-between">
+                    <div class="text-center">
+                        <span class="text-xs font-extrabold text-emerald-700">K-MEANS</span>
+                        <div class="text-4xl font-extrabold text-emerald-800 mt-3">0,335</div>
+                        <span class="text-[11px] text-slate-500">Silhouette Score</span>
+                        <div class="mt-4 rounded-full bg-emerald-50 p-3">
+                            <i class="fa-solid fa-trophy text-3xl text-emerald-600"></i>
+                            <p class="text-xs font-bold text-emerald-700 mt-2">Performa Terbaik</p>
+                        </div>
+                    </div>
+                    <div class="text-center border-t pt-3 mt-4">
+                        <p class="text-[11px] text-slate-500">DBI: <b>1,437</b></p>
+                        <p class="text-[11px] text-slate-500">CH: <b>163,034</b></p>
+                    </div>
+                </div>
+
+                <!-- HIERARCHICAL -->
+                <div class="bg-white rounded-2xl border-2 border-amber-300 p-4 shadow-sm flex flex-col justify-between">
+                    <div class="text-center">
+                        <span class="text-xs font-extrabold text-amber-700">HIERARCHICAL WARD</span>
+                        <div class="text-4xl font-extrabold text-slate-800 mt-3">0,305</div>
+                        <span class="text-[11px] text-slate-500">Silhouette Score</span>
+                        <div class="mt-4 rounded-full bg-amber-50 p-3">
+                            <i class="fa-solid fa-diagram-project text-3xl text-amber-600"></i>
+                            <p class="text-xs font-bold text-amber-700 mt-2">Metode Hierarkis</p>
+                        </div>
+                    </div>
+                    <div class="text-center border-t pt-3 mt-4">
+                        <p class="text-[11px] text-slate-500">DBI: <b>1,564</b></p>
+                        <p class="text-[11px] text-slate-500">CH: <b>147,623</b></p>
+                    </div>
+                </div>
+
+                <!-- FCM -->
+                <div class="bg-white rounded-2xl border-2 border-rose-300 p-4 shadow-sm flex flex-col justify-between">
+                    <div class="text-center">
+                        <span class="text-xs font-extrabold text-rose-600">FUZZY C-MEANS</span>
+                        <div class="text-4xl font-extrabold text-slate-800 mt-3">0,196</div>
+                        <span class="text-[11px] text-slate-500">Silhouette Score</span>
+                        <div class="mt-4 rounded-full bg-rose-50 p-3">
+                            <i class="fa-solid fa-circle-nodes text-3xl text-rose-500"></i>
+                            <p class="text-xs font-bold text-rose-600 mt-2">Keanggotaan Fuzzy</p>
+                        </div>
+                    </div>
+                    <div class="text-center border-t pt-3 mt-4">
+                        <p class="text-[11px] text-slate-500">DBI: <b>1,853</b></p>
+                        <p class="text-[11px] text-slate-500">CH: <b>131,437</b></p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- RIGHT: CLUSTER DISTRIBUTION -->
+        <div class="lg:col-span-3 flex flex-col gap-3">
+
+            <div class="rounded-2xl p-5 text-center text-white shadow-sm flex-1 flex flex-col justify-center"
+                 style="background:linear-gradient(120deg,#119b58,#20bd69)">
+                <span class="text-xs font-bold">KLASTER 1</span>
+                <strong class="text-4xl font-extrabold mt-2">422</strong>
+                <span class="text-sm font-bold mt-1">82,1%</span>
+                <span class="text-xs text-white/80 mt-1">Wilayah</span>
+            </div>
+
+            <div class="rounded-2xl p-5 text-center text-white shadow-sm flex-1 flex flex-col justify-center"
+                 style="background:linear-gradient(120deg,#e8750b,#f79420)">
+                <span class="text-xs font-bold">KLASTER 2</span>
+                <strong class="text-4xl font-extrabold mt-2">92</strong>
+                <span class="text-sm font-bold mt-1">17,9%</span>
+                <span class="text-xs text-white/80 mt-1">Wilayah</span>
+            </div>
+
+            <div class="rounded-2xl p-5 text-center text-white shadow-sm flex-1 flex flex-col justify-center"
+                 style="background:linear-gradient(120deg,#075c48,#16856b)">
+                <span class="text-xs font-bold">METODE TERPILIH</span>
+                <strong class="text-3xl font-extrabold mt-2">K-Means</strong>
+                <span class="text-xs text-white/80 mt-2">Berdasarkan evaluasi 3 indeks validitas</span>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- BOTTOM INSIGHT -->
+    <div class="mt-4 bg-white rounded-2xl border border-emerald-100 p-4 shadow-sm">
+        <div class="flex items-start gap-3">
+            <div class="bg-emerald-100 text-emerald-700 p-3 rounded-xl">
+                <i class="fa-solid fa-lightbulb text-xl"></i>
+            </div>
+            <div>
+                <h4 class="font-extrabold text-sm text-emerald-900">
+                    Ringkasan Hasil Analisis
+                </h4>
+                <p class="text-xs text-slate-600 leading-relaxed mt-1">
+                    Berdasarkan tiga indeks evaluasi, K-Means memberikan
+                    performa pengelompokan terbaik dibandingkan Hierarchical
+                    Ward dan Fuzzy C-Means. Hasil K-Means membagi 514 wilayah
+                    ke dalam dua klaster, dengan Klaster 1 sebanyak 422 wilayah
+                    (82,1%) dan Klaster 2 sebanyak 92 wilayah (17,9%).
+                    Perbedaan karakteristik kedua klaster dapat digunakan
+                    untuk mengidentifikasi variasi kondisi ketahanan pangan
+                    antarwilayah.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+        <!-- Interactive Cluster Profile Cards & Filter Controls -->
+        <div class="bright-card p-6 rounded-3xl border border-sky-100">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center"><i class="fa-solid fa-layer-group text-sm"></i></span>
+                        Karakteristik 3 Tipologi Ketahanan &amp; Kerentanan Pangan (FSVA 2025)
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Klik kartu tipologi di bawah untuk memfilter provinsi pada peta, grafik, dan tabel perbandingan 3 metode.</p>
+                </div>
+            </div>
+
+            <!-- 3 Cluster Profile Cards (Bright Pastel Accents) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
+                <!-- Tipologi 1: Rentan Pangan (Prioritas Intervensi) -->
+                <div class="cluster-card cursor-pointer p-4 rounded-2xl bg-gradient-to-br from-rose-50 to-white border-2 border-rose-200 hover:border-rose-400 transition shadow-sm" data-cluster="1">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="px-2.5 py-0.5 text-[10px] rounded-full bg-rose-100 text-rose-700 font-extrabold uppercase">Tipologi 1 • Prioritas Utama</span>
+                            <h3 class="text-sm font-extrabold text-slate-900 mt-1.5">Kerentanan Pangan Tinggi</h3>
+                        </div>
+                        <span class="text-xl font-extrabold text-rose-600" id="cardCountC1">8 <span class="text-[11px] font-semibold text-slate-500">Prov</span></span>
+                    </div>
+                    <div class="mt-3 grid grid-cols-2 gap-2 text-[11px] text-slate-700 bg-white/90 p-3 rounded-xl border border-rose-100">
+                        <div>Rata-rata IKP: <strong class="text-rose-600">50,64</strong></div>
+                        <div>NCPR (Defisit): <strong class="text-rose-600">1,62</strong></div>
+                        <div>Stunting: <strong class="text-amber-600">31,42%</strong></div>
+                        <div>Kemiskinan: <strong class="text-rose-600">21,55%</strong></div>
+                    </div>
+                </div>
+
+                <!-- Tipologi 2: Ketahanan Pangan Moderat / Transisi -->
+                <div class="cluster-card cursor-pointer p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-white border-2 border-amber-200 hover:border-amber-400 transition shadow-sm" data-cluster="2">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="px-2.5 py-0.5 text-[10px] rounded-full bg-amber-100 text-amber-800 font-extrabold uppercase">Tipologi 2 • Waspada &amp; Transisi</span>
+                            <h3 class="text-sm font-extrabold text-slate-900 mt-1.5">Ketahanan Pangan Moderat</h3>
+                        </div>
+                        <span class="text-xl font-extrabold text-amber-600" id="cardCountC2">12 <span class="text-[11px] font-semibold text-slate-500">Prov</span></span>
+                    </div>
+                    <div class="mt-3 grid grid-cols-2 gap-2 text-[11px] text-slate-700 bg-white/90 p-3 rounded-xl border border-amber-100">
+                        <div>Rata-rata IKP: <strong class="text-amber-700">74,85</strong></div>
+                        <div>NCPR (Surplus): <strong class="text-slate-900">0,68</strong></div>
+                        <div>Stunting: <strong class="text-amber-600">24,80%</strong></div>
+                        <div>Kemiskinan: <strong class="text-amber-700">11,48%</strong></div>
+                    </div>
+                </div>
+
+                <!-- Tipologi 3: Tahan Pangan Tinggi & Mapan -->
+                <div class="cluster-card cursor-pointer p-4 rounded-2xl bg-gradient-to-br from-emerald-50 to-white border-2 border-emerald-200 hover:border-emerald-400 transition shadow-sm" data-cluster="3">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="px-2.5 py-0.5 text-[10px] rounded-full bg-emerald-100 text-emerald-700 font-extrabold uppercase">Tipologi 3 • Tahan Pangan Mapan</span>
+                            <h3 class="text-sm font-extrabold text-slate-900 mt-1.5">Ketahanan Pangan Tinggi</h3>
+                        </div>
+                        <span class="text-xl font-extrabold text-emerald-600" id="cardCountC3">18 <span class="text-[11px] font-semibold text-slate-500">Prov</span></span>
+                    </div>
+                    <div class="mt-3 grid grid-cols-2 gap-2 text-[11px] text-slate-700 bg-white/90 p-3 rounded-xl border border-emerald-100">
+                        <div>Rata-rata IKP: <strong class="text-emerald-600">83,15</strong></div>
+                        <div>NCPR (Stabil): <strong class="text-emerald-600">0,54</strong></div>
+                        <div>Stunting: <strong class="text-emerald-600">17,72%</strong></div>
+                        <div>Kemiskinan: <strong class="text-emerald-600">5,68%</strong></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Spatial Map Section (Dark Mode Map) -->
+        <div class="bright-card p-5 rounded-3xl relative overflow-hidden space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-slate-900 text-sky-400 flex items-center justify-center"><i class="fa-solid fa-earth-asia text-sm"></i></span>
+                        Peta Tipologi Ketahanan &amp; Kerentanan Pangan per Provinsi
+                    </h2>
+                    <p class="text-xs text-slate-500">Klik marker provinsi untuk melihat skor IKP, NCPR, serta perbandingan klaster K-Means, Hierarchical, dan Fuzzy C-Means.</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button id="btnLayerDark" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-sky-400 shadow-sm transition cursor-pointer">
+                        <i class="fa-solid fa-moon mr-1"></i> Peta Gelap
+                    </button>
+                    <button id="btnLayerSat" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+                        <i class="fa-solid fa-satellite mr-1"></i> Satelit
+                    </button>
+                    <button id="btnResetMapView" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer" title="Reset Tampilan Peta">
+                        <i class="fa-solid fa-arrows-to-eye"></i> Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Map Viewport Container (Dark Theme) -->
+            <div class="relative w-full rounded-2xl overflow-hidden border border-slate-800 shadow-inner bg-slate-950" style="height: 490px;">
+                <div id="map" style="height: 490px; width: 100%;" class="z-10"></div>
+
+                <!-- Floating Telemetry Card (Top Left - Dark Glass) -->
+                <div class="absolute top-4 left-4 z-20 w-64 bg-slate-900/90 backdrop-blur-md p-3.5 rounded-2xl border border-slate-700/80 shadow-xl space-y-2.5 hidden sm:block pointer-events-auto">
+                    <div class="flex items-center space-x-2 border-b border-slate-800 pb-2">
+                        <span class="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30 flex items-center justify-center"><i class="fa-solid fa-satellite-dish text-xs"></i></span>
+                        <div>
+                            <h4 class="text-xs font-extrabold text-slate-100 tracking-wide uppercase">RINGKASAN TIPOLOGI</h4>
+                            <p class="text-[10px] text-slate-400" id="mapMethodBadge">Metode Aktif: K-Means Clustering</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5 text-xs">
+                        <div class="flex justify-between items-center bg-rose-950/60 p-2 rounded-xl border border-rose-500/30">
+                            <span class="flex items-center gap-2 text-slate-200 font-semibold">
+                                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]"></span> Tipologi 1 (Rentan)
+                            </span>
+                            <span class="font-extrabold text-rose-400" id="counterC1">8</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-amber-950/60 p-2 rounded-xl border border-amber-500/30">
+                            <span class="flex items-center gap-2 text-slate-200 font-semibold">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-[0_0_8px_#f59e0b]"></span> Tipologi 2 (Moderat)
+                            </span>
+                            <span class="font-extrabold text-amber-400" id="counterC2">12</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-emerald-950/60 p-2 rounded-xl border border-emerald-500/30">
+                            <span class="flex items-center gap-2 text-slate-200 font-semibold">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]"></span> Tipologi 3 (Tahan Pangan)
+                            </span>
+                            <span class="font-extrabold text-emerald-400" id="counterC3">18</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-1.5 text-[10px] text-slate-400 border-t border-slate-800 space-y-0.5">
+                        <div class="flex justify-between"><span>Provinsi Ditampilkan:</span><strong class="text-sky-400" id="mapVisibleCount">38 Provinsi</strong></div>
+                        <div class="flex justify-between"><span>Rata-rata IKP Terfilter:</span><strong class="text-emerald-400" id="mapVisibleIkp">76,12</strong></div>
+                    </div>
+                </div>
+
+                <!-- Floating Legend Overlay (Bottom Right - Dark Glass) -->
+                <div class="absolute bottom-4 right-4 z-20 bg-slate-900/90 backdrop-blur-md p-3.5 rounded-2xl border border-slate-700/80 shadow-xl text-xs space-y-1.5 pointer-events-auto">
+                    <span class="text-[10px] uppercase font-extrabold text-slate-400 block mb-1">Legenda Tipologi FSVA 2025</span>
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-rose-500 shadow-[0_0_6px_#f43f5e]"></span> <span class="text-slate-200 font-medium">Tipologi 1: Kerentanan Pangan Tinggi</span></div>
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500 shadow-[0_0_6px_#f59e0b]"></span> <span class="text-slate-200 font-medium">Tipologi 2: Ketahanan Pangan Moderat</span></div>
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_6px_#10b981]"></span> <span class="text-slate-200 font-medium">Tipologi 3: Ketahanan Pangan Tinggi</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Visualization Section (Charts Grid) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Top 10 Provinsi Kerentanan Pangan Tertinggi (IKP Terendah) Bar Chart -->
+            <div class="lg:col-span-6 bright-card p-5 rounded-3xl flex flex-col justify-between">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-ranking-star text-xs"></i></span>
+                            Top 10 Provinsi Prioritas Kerentanan Pangan (FSVA)
+                        </h3>
+                        <p class="text-xs text-slate-500">Diurutkan berdasarkan Indeks Kerentanan Pangan (100 - IKP) tertinggi &amp; defisit NCPR.</p>
+                    </div>
+                </div>
+                <div class="relative h-80 mt-3">
+                    <canvas id="topPriorityChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Skor IKP vs Prevalensi Stunting Scatter Plot -->
+            <div class="lg:col-span-6 bright-card p-5 rounded-3xl flex flex-col justify-between">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center"><i class="fa-solid fa-chart-scatter text-xs"></i></span>
+                            Skor Indeks Ketahanan Pangan (IKP) vs Stunting (%)
+                        </h3>
+                        <p class="text-xs text-slate-500">Sebaran tipologi ketahanan pangan dan beban gizi kronis antar 38 provinsi.</p>
+                    </div>
+                </div>
+                <div class="relative h-80 mt-3">
+                    <canvas id="scatterClusterChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        
+
+        <!-- Interactive Data Table (Includes K-Means, Hierarchical, & Fuzzy C-Means Membership Degree + Pagination & Sorting) -->
+        <div class="bright-card rounded-3xl overflow-hidden border border-slate-200/90 shadow-sm">
+            <div class="p-5 border-b border-slate-200 flex flex-col md:flex-row justify-between items-md-center gap-4 bg-white">
+                <div>
+                    <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-table-list text-xs"></i></span>
+                        Detail Informasi 
+                    </h3>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="searchInput" placeholder="Cari Provinsi..." class="pl-8 pr-3.5 py-2 bg-slate-50 border border-slate-300 text-slate-800 rounded-xl text-xs w-48 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+                    </div>
+                    <select id="filterClusterSelect" class="px-3.5 py-2 bg-slate-50 border border-slate-300 text-slate-800 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition cursor-pointer">
+                        <option value="ALL">Semua Tipologi (38 Provinsi)</option>
+                        <option value="1">Tipologi 1: Kerentanan Tinggi</option>
+                        <option value="2">Tipologi 2: Ketahanan Moderat</option>
+                        <option value="3">Tipologi 3: Ketahanan Tinggi</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Horizontal Scrollable Table with Dark Emerald Header -->
+            <div class="overflow-x-auto bg-white">
+                <table class="w-full text-left text-[13px] text-slate-700 border-collapse">
+                    <thead class="bg-[#064e3b] text-white font-semibold select-none">
+                        <tr>
+                            <th class="py-3.5 px-4 whitespace-nowrap cursor-pointer hover:bg-[#065f46] transition" onclick="sortTable('rank')">
+                                <div class="flex items-center gap-1.5">
+                                    <span>Rank</span>
+                                    <i class="fa-solid fa-sort text-[10px] text-emerald-300/70"></i>
+                                </div>
+                            </th>
+                            <th class="py-3.5 px-4 whitespace-nowrap cursor-pointer hover:bg-[#065f46] transition" onclick="sortTable('region')">
+                                <div class="flex items-center gap-1.5">
+                                    <span>Provinsi</span>
+                                    <i class="fa-solid fa-sort text-[10px] text-emerald-300/70"></i>
+                                </div>
+                            </th>
+                            <th class="py-3.5 px-4 whitespace-nowrap cursor-pointer hover:bg-[#065f46] transition" onclick="sortTable('ikp')">
+                                <div class="flex items-center gap-1.5">
+                                    <span>Skor IKP</span>
+                                    <i class="fa-solid fa-sort text-[10px] text-emerald-300/70"></i>
+                                </div>
+                            </th>
+                            <th class="py-3.5 px-4 whitespace-nowrap cursor-pointer hover:bg-[#065f46] transition" onclick="sortTable('ncpr')">
+                                <div class="flex items-center gap-1.5">
+                                    <span>Rasio NCPR</span>
+                                    <i class="fa-solid fa-sort text-[10px] text-emerald-300/70"></i>
+                                </div>
+                            </th>
+                            <th class="py-3.5 px-4 whitespace-nowrap cursor-pointer hover:bg-[#065f46] transition" onclick="sortTable('stunting')">
+                                <div class="flex items-center gap-1.5">
+                                    <span>Stunting (%)</span>
+                                    <i class="fa-solid fa-sort text-[10px] text-emerald-300/70"></i>
+                                </div>
+                            </th>
+                            <th class="py-3.5 px-4 whitespace-nowrap cursor-pointer hover:bg-[#065f46] transition" onclick="sortTable('poverty')">
+                                <div class="flex items-center gap-1.5">
+                                    <span>Kemiskinan (%)</span>
+                                    <i class="fa-solid fa-sort text-[10px] text-emerald-300/70"></i>
+                                </div>
+                            </th>
+                            <th class="py-3.5 px-4 whitespace-nowrap cursor-pointer hover:bg-[#065f46] transition" onclick="sortTable('km_cluster')">
+                                <div class="flex items-center gap-1.5">
+                                    <span>K-Means</span>
+                                    <i class="fa-solid fa-sort text-[10px] text-emerald-300/70"></i>
+                                </div>
+                            </th>
+                            <th class="py-3.5 px-4 whitespace-nowrap cursor-pointer hover:bg-[#065f46] transition" onclick="sortTable('hier_cluster')">
+                                <div class="flex items-center gap-1.5">
+                                    <span>Hierarchical</span>
+                                    <i class="fa-solid fa-sort text-[10px] text-emerald-300/70"></i>
+                                </div>
+                            </th>
+                            <th class="py-3.5 px-4 whitespace-nowrap cursor-pointer hover:bg-[#065f46] transition" onclick="sortTable('fcm_cluster')">
+                                <div class="flex items-center gap-1.5">
+                                    <span>Fuzzy C-Means (&mu;)</span>
+                                    <i class="fa-solid fa-sort text-[10px] text-emerald-300/70"></i>
+                                </div>
+                            </th>
+                            <th class="py-3.5 px-4 whitespace-nowrap text-center">Detail</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-200/80 bg-white">
+                        <!-- Dynamic Rows -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Table Footer Controls (Entries per page & Pagination) -->
+            <div class="p-4 sm:px-6 sm:py-4 bg-white border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
+                <div class="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto justify-between sm:justify-start">
+                    <div class="flex items-center gap-2">
+                        <span>Tampilkan</span>
+                        <select id="rowsPerPageSelect" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer">
+                            <option value="5" selected>5</option>
+                            <option value="10">10</option>
+                            <option value="20">20</option>
+                            <option value="38">38</option>
+                        </select>
+                        <span>entri</span>
+                    </div>
+                    <span id="tablePaginationInfo" class="text-slate-500 font-medium">Menampilkan 1 sampai 5 dari 38 entri</span>
+                </div>
+
+                <!-- Pagination Buttons -->
+                <div id="paginationControls" class="flex items-center gap-1 flex-wrap justify-center">
+                    <!-- Dynamic Pagination Buttons -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Detail Region Modal (Light Theme) -->
+    <div id="regionModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl">
+            <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-sky-50 to-white">
+                <div class="flex items-center space-x-3">
+                    <div id="modalStatusIndicator" class="w-3.5 h-10 rounded-full bg-rose-500"></div>
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-900" id="modalRegionName">Papua Pegunungan</h3>
+                        <p class="text-xs text-slate-500 font-medium" id="modalRegionSub">Peringkat Prioritas #1 • Tipologi 1</p>
+                    </div>
+                </div>
+                <button id="btnCloseModal" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                    <div class="bg-sky-50/70 p-3 rounded-2xl border border-sky-100">
+                        <span class="text-[11px] text-slate-500 font-semibold block">Skor IKP FSVA</span>
+                        <span class="text-sm font-extrabold text-slate-900" id="modalIkpScore">33,45</span>
+                    </div>
+                    <div class="bg-teal-50/70 p-3 rounded-2xl border border-teal-100">
+                        <span class="text-[11px] text-slate-500 font-semibold block">Rasio NCPR</span>
+                        <span class="text-sm font-extrabold text-teal-600" id="modalNcpr">2,14</span>
+                    </div>
+                    <div class="bg-rose-50/70 p-3 rounded-2xl border border-rose-100">
+                        <span class="text-[11px] text-slate-500 font-semibold block">Indeks Rentan</span>
+                        <span class="text-sm font-extrabold text-rose-600" id="modalVulnScore">66,55</span>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                        <span class="text-[11px] text-slate-500 font-semibold block">Angka Harapan Hidup</span>
+                        <span class="text-xs font-extrabold text-slate-800" id="modalAhh">65,40 Thn</span>
+                    </div>
+                </div>
+
+                <!-- Fuzzy C-Means Membership Bar Breakdown -->
+                <div class="bg-indigo-50/60 p-4 rounded-2xl border border-indigo-100 space-y-2.5">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-indigo-900 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-indigo-600"></i> Derajat Keanggotaan Fuzzy C-Means (&mu;<sub>1</sub>, &mu;<sub>2</sub>, &mu;<sub>3</sub>)
+                    </h4>
+                    <div class="grid grid-cols-3 gap-2.5 text-center text-xs">
+                        <div class="p-2.5 rounded-xl bg-white border border-rose-200">
+                            <span class="text-slate-500 block text-[10px] font-bold">Tipologi 1 (Rentan)</span>
+                            <span class="font-extrabold text-rose-600 text-sm" id="modalMu1">0,92</span>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-white border border-amber-200">
+                            <span class="text-slate-500 block text-[10px] font-bold">Tipologi 2 (Moderat)</span>
+                            <span class="font-extrabold text-amber-600 text-sm" id="modalMu2">0,06</span>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-white border border-emerald-200">
+                            <span class="text-slate-500 block text-[10px] font-bold">Tipologi 3 (Tahan)</span>
+                            <span class="font-extrabold text-emerald-600 text-sm" id="modalMu3">0,02</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Indikator Pilar FSVA 2025 -->
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-2.5">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie text-sky-600"></i> Indikator Akses &amp; Pemanfaatan Pangan FSVA 2025
+                    </h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs">
+                        <div class="p-2.5 rounded-xl bg-white border border-slate-200">
+                            <span class="text-slate-400 block text-[10px] font-semibold">Prevalensi Stunting</span>
+                            <span class="font-extrabold text-amber-600 text-sm" id="modalStunting">37,30%</span>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-white border border-slate-200">
+                            <span class="text-slate-400 block text-[10px] font-semibold">Tingkat Kemiskinan</span>
+                            <span class="font-extrabold text-rose-600 text-sm" id="modalPoverty">30,03%</span>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-white border border-slate-200">
+                            <span class="text-slate-400 block text-[10px] font-semibold">Tanpa Air Bersih</span>
+                            <span class="font-extrabold text-indigo-600 text-sm" id="modalWater">62,40%</span>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-white border border-slate-200">
+                            <span class="text-slate-400 block text-[10px] font-semibold">Lama Sekolah Pr</span>
+                            <span class="font-extrabold text-emerald-600 text-sm" id="modalSchool">4,85 Thn</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-check text-emerald-600"></i> Analisis Komparatif Klaster &amp; Rekomendasi Kebijakan FSVA
+                    </h4>
+                    <div class="bg-sky-50/60 p-4 rounded-2xl text-xs text-slate-700 border border-sky-100 leading-relaxed" id="modalDiagnosis">
+                        -
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+                <button id="btnCloseModalBottom" class="bg-sky-600 hover:bg-sky-500 text-white px-5 py-2 rounded-xl text-xs font-bold transition shadow-sm cursor-pointer">
+                    Tutup Detail
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Core Logic -->
+    <script>
+        // Dataset 38 Provinsi Indonesia Berdasarkan Indikator FSVA 2025 & Hasil 3 Metode Klasterisasi
+        // Tipologi 1 = Kerentanan Pangan Tinggi (Prioritas Utama)
+        // Tipologi 2 = Ketahanan Pangan Moderat / Transisi
+        // Tipologi 3 = Ketahanan Pangan Tinggi / Mapan
+        const fsvaData = [
+            { rank: 1, region: "Papua Pegunungan", ikp: 33.45, vuln: 66.55, ncpr: 2.14, poverty: 30.03, food_exp: 68.4, no_elec: 48.2, no_water: 62.4, f_school: 4.85, health_ratio: 4.92, ahh: 65.40, stunting: 37.3, km_cluster: 1, hier_cluster: 1, fcm_cluster: 1, mu: [0.92, 0.06, 0.02], lat: -4.0833, lng: 138.9500 },
+            { rank: 2, region: "Papua Tengah", ikp: 38.90, vuln: 61.10, ncpr: 1.96, poverty: 27.60, food_exp: 64.9, no_elec: 39.5, no_water: 54.8, f_school: 5.92, health_ratio: 4.45, ahh: 66.85, stunting: 39.4, km_cluster: 1, hier_cluster: 1, fcm_cluster: 1, mu: [0.89, 0.08, 0.03], lat: -3.3667, lng: 135.5000 },
+            { rank: 3, region: "Papua Selatan", ikp: 48.20, vuln: 51.80, ncpr: 1.48, poverty: 18.82, food_exp: 61.2, no_elec: 24.6, no_water: 46.5, f_school: 7.45, health_ratio: 3.18, ahh: 67.90, stunting: 25.0, km_cluster: 1, hier_cluster: 1, fcm_cluster: 1, mu: [0.79, 0.16, 0.05], lat: -7.8333, lng: 139.6667 },
+            { rank: 4, region: "Papua Barat", ikp: 51.65, vuln: 48.35, ncpr: 1.54, poverty: 21.09, food_exp: 59.8, no_elec: 11.4, no_water: 35.2, f_school: 8.12, health_ratio: 2.34, ahh: 68.45, stunting: 24.8, km_cluster: 1, hier_cluster: 1, fcm_cluster: 1, mu: [0.76, 0.19, 0.05], lat: -1.3361, lng: 133.1747 },
+            { rank: 5, region: "Papua Barat Daya", ikp: 54.80, vuln: 45.20, ncpr: 1.42, poverty: 16.95, food_exp: 58.5, no_elec: 9.8, no_water: 31.6, f_school: 8.54, health_ratio: 2.15, ahh: 69.10, stunting: 31.0, km_cluster: 1, hier_cluster: 1, fcm_cluster: 1, mu: [0.74, 0.21, 0.05], lat: -0.9242, lng: 131.2874 },
+            { rank: 6, region: "Nusa Tenggara Timur", ikp: 57.10, vuln: 42.90, ncpr: 1.18, poverty: 19.02, food_exp: 60.4, no_elec: 8.5, no_water: 26.8, f_school: 7.86, health_ratio: 2.89, ahh: 69.85, stunting: 37.9, km_cluster: 1, hier_cluster: 1, fcm_cluster: 1, mu: [0.71, 0.23, 0.06], lat: -8.6574, lng: 121.0794 },
+            { rank: 7, region: "Papua", ikp: 59.40, vuln: 40.60, ncpr: 1.36, poverty: 18.09, food_exp: 57.9, no_elec: 14.2, no_water: 33.9, f_school: 8.68, health_ratio: 2.04, ahh: 70.15, stunting: 28.6, km_cluster: 1, hier_cluster: 1, fcm_cluster: 1, mu: [0.68, 0.26, 0.06], lat: -2.5337, lng: 140.7181 },
+            { rank: 8, region: "Maluku", ikp: 61.65, vuln: 38.35, ncpr: 1.32, poverty: 15.78, food_exp: 58.1, no_elec: 5.4, no_water: 24.1, f_school: 9.85, health_ratio: 1.95, ahh: 69.40, stunting: 28.4, km_cluster: 1, hier_cluster: 2, fcm_cluster: 1, mu: [0.58, 0.35, 0.07], lat: -3.2385, lng: 130.1453 },
+            { rank: 9, region: "Maluku Utara", ikp: 66.80, vuln: 33.20, ncpr: 1.24, poverty: 6.03, food_exp: 56.4, no_elec: 4.1, no_water: 21.8, f_school: 9.15, health_ratio: 1.88, ahh: 70.20, stunting: 23.7, km_cluster: 2, hier_cluster: 1, fcm_cluster: 2, mu: [0.43, 0.49, 0.08], lat: 1.5709, lng: 127.8087 },
+            { rank: 10, region: "Kalimantan Utara", ikp: 69.25, vuln: 30.75, ncpr: 1.05, poverty: 5.38, food_exp: 52.8, no_elec: 3.8, no_water: 18.9, f_school: 9.12, health_ratio: 1.42, ahh: 72.90, stunting: 17.4, km_cluster: 2, hier_cluster: 2, fcm_cluster: 2, mu: [0.36, 0.51, 0.13], lat: 3.0731, lng: 116.0414 },
+            { rank: 11, region: "Sulawesi Barat", ikp: 71.40, vuln: 28.60, ncpr: 0.72, poverty: 10.71, food_exp: 55.2, no_elec: 2.9, no_water: 22.4, f_school: 8.15, health_ratio: 1.65, ahh: 69.75, stunting: 30.3, km_cluster: 2, hier_cluster: 2, fcm_cluster: 2, mu: [0.32, 0.59, 0.09], lat: -2.8441, lng: 119.2321 },
+            { rank: 12, region: "Gorontalo", ikp: 72.85, vuln: 27.15, ncpr: 0.64, poverty: 13.87, food_exp: 54.6, no_elec: 1.8, no_water: 17.5, f_school: 8.42, health_ratio: 1.58, ahh: 70.35, stunting: 26.9, km_cluster: 2, hier_cluster: 2, fcm_cluster: 2, mu: [0.28, 0.62, 0.10], lat: 0.6999, lng: 122.4467 },
+            { rank: 13, region: "Sulawesi Tengah", ikp: 73.50, vuln: 26.50, ncpr: 0.68, poverty: 11.04, food_exp: 53.9, no_elec: 2.7, no_water: 19.8, f_school: 8.94, health_ratio: 1.52, ahh: 70.60, stunting: 27.2, km_cluster: 2, hier_cluster: 2, fcm_cluster: 2, mu: [0.25, 0.64, 0.11], lat: -1.4300, lng: 121.4456 },
+            { rank: 14, region: "Aceh", ikp: 74.15, vuln: 25.85, ncpr: 0.61, poverty: 12.64, food_exp: 56.8, no_elec: 0.9, no_water: 16.4, f_school: 9.48, health_ratio: 1.24, ahh: 71.85, stunting: 29.4, km_cluster: 2, hier_cluster: 2, fcm_cluster: 2, mu: [0.21, 0.65, 0.14], lat: 4.6951, lng: 96.7494 },
+            { rank: 15, region: "Kalimantan Barat", ikp: 74.90, vuln: 25.10, ncpr: 0.78, poverty: 6.25, food_exp: 54.1, no_elec: 3.4, no_water: 23.6, f_school: 7.62, health_ratio: 1.78, ahh: 72.10, stunting: 24.5, km_cluster: 2, hier_cluster: 2, fcm_cluster: 2, mu: [0.24, 0.63, 0.13], lat: -0.2787, lng: 111.4753 },
+            { rank: 16, region: "Sulawesi Tenggara", ikp: 75.60, vuln: 24.40, ncpr: 0.71, poverty: 10.63, food_exp: 52.4, no_elec: 1.6, no_water: 15.8, f_school: 9.18, health_ratio: 1.38, ahh: 72.45, stunting: 30.0, km_cluster: 2, hier_cluster: 2, fcm_cluster: 2, mu: [0.19, 0.66, 0.15], lat: -4.1449, lng: 122.1746 },
+            { rank: 17, region: "Bengkulu", ikp: 76.20, vuln: 23.80, ncpr: 0.65, poverty: 12.52, food_exp: 53.7, no_elec: 1.1, no_water: 21.2, f_school: 8.85, health_ratio: 1.32, ahh: 71.60, stunting: 20.2, km_cluster: 2, hier_cluster: 2, fcm_cluster: 2, mu: [0.17, 0.67, 0.16], lat: -3.5778, lng: 102.3464 },
+            { rank: 18, region: "Kalimantan Tengah", ikp: 76.85, vuln: 23.15, ncpr: 0.74, poverty: 5.26, food_exp: 52.9, no_elec: 3.1, no_water: 20.5, f_school: 8.64, health_ratio: 1.49, ahh: 72.30, stunting: 23.5, km_cluster: 2, hier_cluster: 2, fcm_cluster: 2, mu: [0.18, 0.65, 0.17], lat: -1.6815, lng: 113.3824 },
+            { rank: 19, region: "Nusa Tenggara Barat", ikp: 77.40, vuln: 22.60, ncpr: 0.56, poverty: 11.91, food_exp: 55.4, no_elec: 0.7, no_water: 13.8, f_school: 7.75, health_ratio: 1.45, ahh: 71.20, stunting: 24.6, km_cluster: 2, hier_cluster: 3, fcm_cluster: 2, mu: [0.15, 0.56, 0.29], lat: -8.6529, lng: 117.3616 },
+            { rank: 20, region: "Sumatera Selatan", ikp: 78.10, vuln: 21.90, ncpr: 0.52, poverty: 10.51, food_exp: 52.1, no_elec: 1.2, no_water: 16.9, f_school: 8.42, health_ratio: 1.36, ahh: 71.95, stunting: 20.3, km_cluster: 2, hier_cluster: 2, fcm_cluster: 2, mu: [0.14, 0.61, 0.25], lat: -3.3194, lng: 103.9144 },
+            { rank: 21, region: "Sumatera Utara", ikp: 79.15, vuln: 20.85, ncpr: 0.58, poverty: 7.19, food_exp: 53.4, no_elec: 1.1, no_water: 14.2, f_school: 9.72, health_ratio: 1.21, ahh: 72.60, stunting: 18.9, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.09, 0.34, 0.57], lat: 2.1154, lng: 99.5451 },
+            { rank: 22, region: "Lampung", ikp: 79.60, vuln: 20.40, ncpr: 0.49, poverty: 10.62, food_exp: 51.8, no_elec: 0.8, no_water: 15.6, f_school: 8.28, health_ratio: 1.48, ahh: 72.15, stunting: 14.9, km_cluster: 3, hier_cluster: 2, fcm_cluster: 3, mu: [0.11, 0.41, 0.48], lat: -4.5586, lng: 105.4068 },
+            { rank: 23, region: "Jambi", ikp: 80.10, vuln: 19.90, ncpr: 0.62, poverty: 7.26, food_exp: 51.2, no_elec: 1.4, no_water: 16.1, f_school: 8.65, health_ratio: 1.35, ahh: 72.80, stunting: 13.5, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.09, 0.36, 0.55], lat: -1.4852, lng: 102.4381 },
+            { rank: 24, region: "Sulawesi Utara", ikp: 80.55, vuln: 19.45, ncpr: 0.67, poverty: 6.70, food_exp: 50.6, no_elec: 0.6, no_water: 12.4, f_school: 9.88, health_ratio: 1.18, ahh: 73.10, stunting: 21.3, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.08, 0.31, 0.61], lat: 0.6247, lng: 123.9750 },
+            { rank: 25, region: "Riau", ikp: 81.20, vuln: 18.80, ncpr: 0.76, poverty: 6.35, food_exp: 49.8, no_elec: 1.3, no_water: 14.8, f_school: 9.34, health_ratio: 1.29, ahh: 73.45, stunting: 13.6, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.08, 0.29, 0.63], lat: 0.2933, lng: 101.7068 },
+            { rank: 26, region: "Sumatera Barat", ikp: 81.85, vuln: 18.15, ncpr: 0.54, poverty: 5.42, food_exp: 51.5, no_elec: 0.9, no_water: 13.5, f_school: 9.46, health_ratio: 1.15, ahh: 72.70, stunting: 23.6, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.07, 0.28, 0.65], lat: -0.7399, lng: 100.8000 },
+            { rank: 27, region: "Banten", ikp: 82.10, vuln: 17.90, ncpr: 0.64, poverty: 5.70, food_exp: 48.2, no_elec: 0.2, no_water: 11.8, f_school: 9.05, health_ratio: 1.34, ahh: 73.25, stunting: 24.0, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.07, 0.26, 0.67], lat: -6.4058, lng: 106.0640 },
+            { rank: 28, region: "Kepulauan Bangka Belitung", ikp: 82.65, vuln: 17.35, ncpr: 0.89, poverty: 5.08, food_exp: 50.4, no_elec: 0.5, no_water: 12.9, f_school: 8.32, health_ratio: 1.19, ahh: 73.15, stunting: 20.6, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.07, 0.25, 0.68], lat: -2.7411, lng: 106.4406 },
+            { rank: 29, region: "Kalimantan Selatan", ikp: 83.10, vuln: 16.90, ncpr: 0.51, poverty: 4.02, food_exp: 49.1, no_elec: 0.7, no_water: 14.1, f_school: 8.56, health_ratio: 1.22, ahh: 72.50, stunting: 24.7, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.06, 0.24, 0.70], lat: -3.0926, lng: 115.2838 },
+            { rank: 30, region: "Sulawesi Selatan", ikp: 83.55, vuln: 16.45, ncpr: 0.44, poverty: 7.77, food_exp: 48.9, no_elec: 0.8, no_water: 11.2, f_school: 8.82, health_ratio: 1.12, ahh: 73.20, stunting: 27.4, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.06, 0.22, 0.72], lat: -3.6688, lng: 119.9741 },
+            { rank: 31, region: "Kalimantan Timur", ikp: 84.10, vuln: 15.90, ncpr: 0.84, poverty: 5.51, food_exp: 45.6, no_elec: 0.9, no_water: 10.4, f_school: 9.82, health_ratio: 1.05, ahh: 74.85, stunting: 22.9, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.05, 0.19, 0.76], lat: 0.5387, lng: 116.4194 },
+            { rank: 32, region: "Jawa Barat", ikp: 84.45, vuln: 15.55, ncpr: 0.55, poverty: 7.08, food_exp: 48.5, no_elec: 0.1, no_water: 9.6, f_school: 8.74, health_ratio: 1.28, ahh: 74.10, stunting: 21.7, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.05, 0.18, 0.77], lat: -6.9175, lng: 107.6191 },
+            { rank: 33, region: "Kepulauan Riau", ikp: 84.90, vuln: 15.10, ncpr: 0.95, poverty: 4.78, food_exp: 44.8, no_elec: 0.6, no_water: 8.9, f_school: 10.42, health_ratio: 1.08, ahh: 74.25, stunting: 16.8, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.05, 0.16, 0.79], lat: 3.9457, lng: 108.1429 },
+            { rank: 34, region: "Jawa Timur", ikp: 85.40, vuln: 14.60, ncpr: 0.46, poverty: 9.56, food_exp: 47.9, no_elec: 0.2, no_water: 8.4, f_school: 8.12, health_ratio: 1.19, ahh: 73.65, stunting: 17.7, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.04, 0.15, 0.81], lat: -7.5361, lng: 112.2384 },
+            { rank: 35, region: "Jawa Tengah", ikp: 86.15, vuln: 13.85, ncpr: 0.45, poverty: 9.58, food_exp: 46.8, no_elec: 0.1, no_water: 7.9, f_school: 8.05, health_ratio: 1.16, ahh: 74.75, stunting: 20.7, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.04, 0.13, 0.83], lat: -7.1510, lng: 110.1403 },
+            { rank: 36, region: "DKI Jakarta", ikp: 86.80, vuln: 13.20, ncpr: 0.98, poverty: 4.14, food_exp: 39.4, no_elec: 0.0, no_water: 4.2, f_school: 11.24, health_ratio: 0.82, ahh: 75.80, stunting: 17.6, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.03, 0.11, 0.86], lat: -6.2088, lng: 106.8456 },
+            { rank: 37, region: "DI Yogyakarta", ikp: 87.95, vuln: 12.05, ncpr: 0.59, poverty: 10.40, food_exp: 43.2, no_elec: 0.1, no_water: 6.5, f_school: 9.68, health_ratio: 0.91, ahh: 75.40, stunting: 18.0, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.03, 0.09, 0.88], lat: -7.8754, lng: 110.4262 },
+            { rank: 38, region: "Bali", ikp: 89.20, vuln: 10.80, ncpr: 0.63, poverty: 3.80, food_exp: 42.6, no_elec: 0.1, no_water: 5.8, f_school: 9.25, health_ratio: 0.95, ahh: 74.90, stunting: 7.2, km_cluster: 3, hier_cluster: 3, fcm_cluster: 3, mu: [0.02, 0.07, 0.91], lat: -8.3405, lng: 115.0920 }
+        ];
+
+        // Global State
+        let activeCluster = 'ALL'; // 'ALL', '1', '2', '3'
+        let activeMethod = 'KMEANS'; // 'KMEANS', 'HIER', 'FCM'
+        let currentPage = 1;
+        let rowsPerPage = 5;
+        let sortColumn = 'rank';
+        let sortAsc = true;
+        let map, darkTileLayer, darkLabelsLayer, satTileLayer, markersLayer;
+        let topPriorityChart, scatterClusterChart;
+
+        // Helper: Mendapatkan tipologi klaster aktif sesuai mode metode
+        function getEffectiveCluster(item) {
+            if (activeMethod === 'KMEANS') return item.km_cluster;
+            if (activeMethod === 'HIER') return item.hier_cluster;
+            return item.fcm_cluster;
+        }
+
+        // Helper: Warna cerah & badge styling berdasarkan Tipologi FSVA (1, 2, 3)
+        function getClusterMeta(cluster) {
+            if (cluster === 1) {
+                return {
+                    short: 'Tipologi 1 (Rentan)',
+                    tableLabel: 'Tipologi 1<br><span class="text-[11px] font-medium opacity-90">Rentan Pangan</span>',
+                    name: 'Kerentanan Pangan Tinggi (Prioritas Utama)',
+                    color: '#f43f5e',
+                    badge: 'bg-rose-100/90 text-rose-800',
+                    advice: 'Intervensi terpadu penguatan produksi pangan lokal (diversifikasi non-beras/sagu/umbi), subsidi logistik daerah terpencil, penyediaan air bersih, serta penanggulangan kemiskinan ekstrem dan stunting.'
+                };
+            } else if (cluster === 2) {
+                return {
+                    short: 'Tipologi 2 (Moderat)',
+                    tableLabel: 'Tipologi 2<br><span class="text-[11px] font-medium opacity-90">Moderat</span>',
+                    name: 'Ketahanan Pangan Moderat / Transisi',
+                    color: '#f59e0b',
+                    badge: 'bg-amber-100/90 text-amber-800',
+                    advice: 'Stabilisasi pasokan dan harga pangan pokok, peningkatan daya beli rumah tangga rentan, edukasi gizi keluarga, serta penguatan infrastruktur sanitasi dan akses kesehatan dasar.'
+                };
+            } else {
+                return {
+                    short: 'Tipologi 3 (Tahan)',
+                    tableLabel: 'Tipologi 3<br><span class="text-[11px] font-medium opacity-90">Tahan Pangan</span>',
+                    name: 'Ketahanan Pangan Tinggi / Mapan',
+                    color: '#10b981',
+                    badge: 'bg-emerald-100/90 text-emerald-800',
+                    advice: 'Pemeliharaan kemandirian dan cadangan pangan daerah, efisiensi rantai pasok antarwilayah (berperan sebagai lumbung pemasok bagi wilayah defisit), serta pencegahan beban gizi ganda.'
+                };
+            }
+        }
+
+        function getFilteredData() {
+            if (activeCluster === 'ALL') return fsvaData;
+            return fsvaData.filter(d => String(getEffectiveCluster(d)) === String(activeCluster));
+        }
+
+        function updateDashboard() {
+            const filtered = getFilteredData();
+            updateKPIs(filtered);
+            updateMapMarkers(filtered);
+            renderTable();
+            updateCharts(filtered);
+        }
+
+        function updateKPIs(filtered) {
+            const c1 = fsvaData.filter(d => getEffectiveCluster(d) === 1).length;
+            const c2 = fsvaData.filter(d => getEffectiveCluster(d) === 2).length;
+            const c3 = fsvaData.filter(d => getEffectiveCluster(d) === 3).length;
+
+            document.getElementById('counterC1').innerText = c1;
+            document.getElementById('counterC2').innerText = c2;
+            document.getElementById('counterC3').innerText = c3;
+            document.getElementById('cardCountC1').innerHTML = `${c1} <span class="text-[11px] font-semibold text-slate-500">Prov</span>`;
+            document.getElementById('cardCountC2').innerHTML = `${c2} <span class="text-[11px] font-semibold text-slate-500">Prov</span>`;
+            document.getElementById('cardCountC3').innerHTML = `${c3} <span class="text-[11px] font-semibold text-slate-500">Prov</span>`;
+            document.getElementById('kpiCriticalCount').innerText = `${c1} Provinsi`;
+
+            const avgIkp = filtered.length > 0
+                ? (filtered.reduce((acc, d) => acc + d.ikp, 0) / filtered.length).toFixed(2).replace('.', ',')
+                : '0,00';
+            document.getElementById('mapVisibleCount').innerText = `${filtered.length} Provinsi`;
+            document.getElementById('mapVisibleIkp').innerText = avgIkp;
+
+            if (filtered.length > 0) {
+                const top = [...filtered].sort((a, b) => a.ikp - b.ikp)[0];
+                document.getElementById('kpiTopRegion').innerText = top.region;
+                document.getElementById('kpiTopScore').innerText = top.ikp.toFixed(2).replace('.', ',');
+            }
+
+            const filterNames = {
+                'ALL': 'Semua Tipologi (38)',
+                '1': `Tipologi 1 (${c1})`,
+                '2': `Tipologi 2 (${c2})`,
+                '3': `Tipologi 3 (${c3})`
+            };
+            document.getElementById('kpiActiveFilterLabel').innerText = filterNames[activeCluster] || 'Semua Tipologi';
+        }
+
+        // Initialize Leaflet Map (Esri Dark Gray Base & Reference / Esri World Imagery)
+        function initMap() {
+            map = L.map('map', {
+                center: [-2.40, 118.00],
+                zoom: 5,
+                zoomControl: false
+            });
+
+            L.control.zoom({ position: 'bottomleft' }).addTo(map);
+
+            darkTileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri',
+                maxZoom: 16
+            });
+
+            darkLabelsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 16,
+                pane: 'overlayPane'
+            });
+
+            satTileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri',
+                maxZoom: 18
+            });
+
+            darkTileLayer.addTo(map);
+            darkLabelsLayer.addTo(map);
+            markersLayer = L.layerGroup().addTo(map);
+
+            setTimeout(() => { map.invalidateSize(); }, 250);
+        }
+
+        function updateMapMarkers(dataList) {
+            if (!markersLayer) return;
+            markersLayer.clearLayers();
+
+            dataList.forEach(item => {
+                const effCluster = getEffectiveCluster(item);
+                const meta = getClusterMeta(effCluster);
+                const isCritical = effCluster === 1;
+                const maxMu = Math.max(...item.mu).toFixed(2).replace('.', ',');
+
+                const iconHtml = `
+                    <div class="pulse-marker-container">
+                        ${isCritical ? `<div class="pulse-halo" style="background-color: ${meta.color};"></div><div class="pulse-ring" style="background-color: ${meta.color};"></div>` : ''}
+                        <div class="pulse-dot" style="background-color: ${meta.color}; box-shadow: 0 0 10px ${meta.color};"></div>
+                    </div>
+                `;
+
+                const customIcon = L.divIcon({
+                    html: iconHtml,
+                    className: 'custom-leaflet-marker',
+                    iconSize: [36, 36],
+                    iconAnchor: [18, 18]
+                });
+
+                const marker = L.marker([item.lat, item.lng], { icon: customIcon });
+
+                const popupContent = `
+                    <div class="p-1.5 min-w-[260px] space-y-2">
+                        <div class="flex items-center justify-between border-b border-slate-700 pb-1.5">
+                            <div>
+                                <span class="text-[10px] text-slate-400 uppercase font-extrabold block">Prioritas #${item.rank} • ${meta.short}</span>
+                                <h4 class="text-sm font-extrabold text-white">${item.region}</h4>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5 text-xs">
+                            <div class="bg-slate-800/90 p-1.5 rounded-lg border border-slate-700">
+                                <span class="text-[10px] text-slate-400 block">Skor IKP 2025</span>
+                                <span class="font-extrabold text-white">${item.ikp.toFixed(2).replace('.', ',')}</span>
+                            </div>
+                            <div class="bg-sky-950/70 p-1.5 rounded-lg border border-sky-700/40">
+                                <span class="text-[10px] text-slate-400 block">Rasio NCPR</span>
+                                <span class="font-extrabold text-sky-400">${item.ncpr.toFixed(2).replace('.', ',')}</span>
+                            </div>
+                            <div class="bg-indigo-950/70 p-1.5 rounded-lg border border-indigo-700/40">
+                                <span class="text-[10px] text-slate-400 block">FCM (&mu; max)</span>
+                                <span class="font-extrabold text-indigo-400">${maxMu}</span>
+                            </div>
+                            <div class="bg-rose-950/70 p-1.5 rounded-lg border border-rose-700/40">
+                                <span class="text-[10px] text-slate-400 block">Stunting</span>
+                                <span class="font-extrabold text-rose-400">${item.stunting.toFixed(1).replace('.', ',')}%</span>
+                            </div>
+                        </div>
+                        <button onclick="openRegionModal(${item.rank})" class="w-full py-1.5 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-lg text-[11px] transition text-center shadow-sm cursor-pointer">
+                            Lihat Detail 3 Metode Klaster
+                        </button>
+                    </div>
+                `;
+
+                marker.bindPopup(popupContent);
+                markersLayer.addLayer(marker);
+            });
+        }
+
+        // Sort Table Handler
+        window.sortTable = function(col) {
+            if (sortColumn === col) {
+                sortAsc = !sortAsc;
+            } else {
+                sortColumn = col;
+                sortAsc = true;
+            }
+            currentPage = 1;
+            renderTable();
+        };
+
+        // Change Page Handler
+        window.goToPage = function(page) {
+            currentPage = page;
+            renderTable();
+        };
+
+        // Render Interactive Data Table (Clean DataTables Style with Pagination & Sorting)
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filterDropdown = document.getElementById('filterClusterSelect').value;
+
+            // Filter data
+            let filtered = fsvaData.filter(item => {
+                const effCluster = getEffectiveCluster(item);
+                const matchesSearch = item.region.toLowerCase().includes(searchTerm);
+                const matchesCluster = filterDropdown === 'ALL' || String(effCluster) === String(filterDropdown);
+                return matchesSearch && matchesCluster;
+            });
+
+            // Sort data
+            filtered.sort((a, b) => {
+                let valA = a[sortColumn];
+                let valB = b[sortColumn];
+                if (typeof valA === 'string') {
+                    return sortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                }
+                return sortAsc ? valA - valB : valB - valA;
+            });
+
+            // Pagination calculations
+            const totalItems = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / rowsPerPage));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIdx = (currentPage - 1) * rowsPerPage;
+            const endIdx = Math.min(startIdx + rowsPerPage, totalItems);
+            const paginatedItems = filtered.slice(startIdx, endIdx);
+
+            // Update info text
+            const infoEl = document.getElementById('tablePaginationInfo');
+            if (totalItems === 0) {
+                infoEl.innerText = 'Menampilkan 0 dari 0 entri';
+            } else {
+                infoEl.innerText = `Menampilkan ${startIdx + 1} sampai ${endIdx} dari ${totalItems} entri`;
+            }
+
+            // Render rows
+            tbody.innerHTML = '';
+            if (paginatedItems.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="p-6 text-center text-slate-400">Tidak ada data provinsi yang sesuai dengan pencarian.</td></tr>`;
+            } else {
+                paginatedItems.forEach(item => {
+                    const kmMeta = getClusterMeta(item.km_cluster);
+                    const hierMeta = getClusterMeta(item.hier_cluster);
+                    const fcmMeta = getClusterMeta(item.fcm_cluster);
+                    const maxMu = Math.max(...item.mu).toFixed(2).replace('.', ',');
+                    const isDivergent = !(item.km_cluster === item.hier_cluster && item.hier_cluster === item.fcm_cluster);
+
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50/90 transition duration-150";
+                    tr.innerHTML = `
+                        <td class="py-4 px-4 font-medium text-slate-700 whitespace-nowrap">${item.rank}</td>
+                        <td class="py-4 px-4 font-semibold text-slate-800">
+                            <div>${item.region}</div>
+                            ${isDivergent ? '<span class="inline-block mt-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-indigo-50 text-indigo-700 border border-indigo-200">Wilayah Transisi</span>' : ''}
+                        </td>
+                        <td class="py-4 px-4 font-medium text-slate-700 whitespace-nowrap">${item.ikp.toFixed(2).replace('.', ',')}</td>
+                        <td class="py-4 px-4 font-medium text-slate-700 whitespace-nowrap">${item.ncpr.toFixed(2).replace('.', ',')}</td>
+                        <td class="py-4 px-4 font-medium text-slate-700 whitespace-nowrap">${item.stunting.toFixed(1).replace('.', ',')}%</td>
+                        <td class="py-4 px-4 font-medium text-slate-700 whitespace-nowrap">${item.poverty.toFixed(2).replace('.', ',')}%</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-block px-2.5 py-1 rounded-md text-xs font-semibold leading-snug ${kmMeta.badge}">
+                                ${kmMeta.tableLabel}
+                            </span>
+                        </td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-block px-2.5 py-1 rounded-md text-xs font-semibold leading-snug ${hierMeta.badge}">
+                                ${hierMeta.tableLabel}
+                            </span>
+                        </td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-block px-2.5 py-1 rounded-md text-xs font-semibold leading-snug ${fcmMeta.badge}">
+                                Tipologi ${item.fcm_cluster}<br><span class="text-[11px] font-medium opacity-90">&mu; = ${maxMu}</span>
+                            </span>
+                        </td>
+                        <td class="py-4 px-4 text-center whitespace-nowrap">
+                            <button onclick="openRegionModal(${item.rank})" class="px-2.5 py-1.5 bg-slate-100 hover:bg-[#064e3b] text-slate-700 hover:text-white rounded-lg text-xs font-semibold transition cursor-pointer" title="Lihat Detail Provinsi">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            renderPaginationControls(totalPages);
+        }
+
+        // Render Clean Pagination Controls
+        function renderPaginationControls(totalPages) {
+            const container = document.getElementById('paginationControls');
+            container.innerHTML = '';
+
+            // Previous Button
+            const prevBtn = document.createElement('button');
+            prevBtn.innerText = 'Sebelumnya';
+            prevBtn.disabled = currentPage === 1;
+            prevBtn.className = `px-3 py-1.5 rounded-lg text-xs font-medium transition ${currentPage === 1 ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-slate-100 cursor-pointer'}`;
+            prevBtn.onclick = () => { if (currentPage > 1) goToPage(currentPage - 1); };
+            container.appendChild(prevBtn);
+
+            // Page Numbers
+            for (let i = 1; i <= totalPages; i++) {
+                if (totalPages > 6 && i > 3 && i < totalPages && Math.abs(i - currentPage) > 1) {
+                    if (i === 4 || i === totalPages - 1) {
+                        const dots = document.createElement('span');
+                        dots.innerText = '...';
+                        dots.className = 'px-2 py-1 text-slate-400';
+                        container.appendChild(dots);
+                    }
+                    continue;
+                }
+                const pageBtn = document.createElement('button');
+                pageBtn.innerText = i;
+                if (i === currentPage) {
+                    pageBtn.className = 'w-8 h-8 rounded-lg text-xs font-bold bg-[#064e3b] text-white shadow-sm';
+                } else {
+                    pageBtn.className = 'w-8 h-8 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer';
+                }
+                pageBtn.onclick = () => goToPage(i);
+                container.appendChild(pageBtn);
+            }
+
+            // Next Button
+            const nextBtn = document.createElement('button');
+            nextBtn.innerText = 'Selanjutnya';
+            nextBtn.disabled = currentPage === totalPages;
+            nextBtn.className = `px-3 py-1.5 rounded-lg text-xs font-medium transition ${currentPage === totalPages ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-slate-100 cursor-pointer'}`;
+            nextBtn.onclick = () => { if (currentPage < totalPages) goToPage(currentPage + 1); };
+            container.appendChild(nextBtn);
+        }
+
+        // Charts Setup & Update (Bright Mode Colors)
+        function initCharts() {
+            Chart.defaults.color = '#475569';
+            Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+
+            // 1. Top 10 Prioritas Kerentanan Pangan Bar Chart
+            const ctx1 = document.getElementById('topPriorityChart').getContext('2d');
+            topPriorityChart = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Indeks Kerentanan Pangan (100 - IKP)',
+                            data: [],
+                            backgroundColor: [],
+                            borderColor: [],
+                            borderWidth: 1.5,
+                            borderRadius: 8
+                        }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#ffffff',
+                            titleColor: '#0f172a',
+                            bodyColor: '#334155',
+                            borderColor: '#cbd5e1',
+                            borderWidth: 1,
+                            callbacks: {
+                                afterLabel: function(ctx) {
+                                    const item = ctx.raw._meta;
+                                    return `Skor IKP: ${item.ikp} | NCPR: ${item.ncpr} | Stunting: ${item.stunting}%`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            min: 0,
+                            max: 75,
+                            grid: { color: '#f1f5f9' },
+                            title: { display: true, text: 'Skor Kerentanan Pangan (100 - IKP FSVA)', color: '#64748b', font: { size: 11, weight: '600' } }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { color: '#1e293b', font: { size: 11, weight: '700' } }
+                        }
+                    }
+                }
+            });
+
+            // 2. Scatter Plot: Skor IKP vs Prevalensi Stunting per Tipologi
+            const ctx2 = document.getElementById('scatterClusterChart').getContext('2d');
+            scatterClusterChart = new Chart(ctx2, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        {
+                            label: 'Tipologi 1: Kerentanan Tinggi',
+                            data: [],
+                            backgroundColor: 'rgba(225, 29, 72, 0.85)',
+                            borderColor: '#ffffff',
+                            borderWidth: 2,
+                            pointRadius: 7.5,
+                            pointHoverRadius: 10
+                        },
+                        {
+                            label: 'Tipologi 2: Ketahanan Moderat',
+                            data: [],
+                            backgroundColor: 'rgba(217, 119, 6, 0.85)',
+                            borderColor: '#ffffff',
+                            borderWidth: 2,
+                            pointRadius: 7.5,
+                            pointHoverRadius: 10
+                        },
+                        {
+                            label: 'Tipologi 3: Ketahanan Tinggi',
+                            data: [],
+                            backgroundColor: 'rgba(5, 150, 105, 0.85)',
+                            borderColor: '#ffffff',
+                            borderWidth: 2,
+                            pointRadius: 7.5,
+                            pointHoverRadius: 10
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#334155', font: { size: 11, weight: '700' } } },
+                        tooltip: {
+                            backgroundColor: '#ffffff',
+                            titleColor: '#0f172a',
+                            bodyColor: '#334155',
+                            borderColor: '#cbd5e1',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(ctx) {
+                                    const d = ctx.raw;
+                                    return `${d.region}: IKP ${d.x}, Stunting ${d.y}% (NCPR: ${d.ncpr})`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: '#f1f5f9' },
+                            title: { display: true, text: 'Indeks Ketahanan Pangan (IKP FSVA 2025)', color: '#64748b', font: { size: 11, weight: '600' } }
+                        },
+                        y: {
+                            grid: { color: '#f1f5f9' },
+                            title: { display: true, text: 'Prevalensi Stunting (%)', color: '#64748b', font: { size: 11, weight: '600' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateCharts(filtered) {
+            if (!topPriorityChart || !scatterClusterChart) return;
+
+            const top10 = [...filtered].sort((a, b) => b.vuln - a.vuln).slice(0, 10);
+            topPriorityChart.data.labels = top10.map(d => d.region);
+            topPriorityChart.data.datasets[0].data = top10.map(d => ({ x: d.vuln, y: d.region, _meta: d }));
+            topPriorityChart.data.datasets[0].backgroundColor = top10.map(d => getClusterMeta(getEffectiveCluster(d)).color + 'D9');
+            topPriorityChart.data.datasets[0].borderColor = top10.map(d => getClusterMeta(getEffectiveCluster(d)).color);
+            topPriorityChart.update();
+
+            const mapPoint = d => ({ x: d.ikp, y: d.stunting, region: d.region, ncpr: d.ncpr });
+            scatterClusterChart.data.datasets[0].data = filtered.filter(d => getEffectiveCluster(d) === 1).map(mapPoint);
+            scatterClusterChart.data.datasets[1].data = filtered.filter(d => getEffectiveCluster(d) === 2).map(mapPoint);
+            scatterClusterChart.data.datasets[2].data = filtered.filter(d => getEffectiveCluster(d) === 3).map(mapPoint);
+            scatterClusterChart.update();
+        }
+
+        // Open Region Detail Modal
+        window.openRegionModal = function(rank) {
+            const item = fsvaData.find(d => d.rank === rank);
+            if (!item) return;
+
+            const effCluster = getEffectiveCluster(item);
+            const meta = getClusterMeta(effCluster);
+
+            document.getElementById('modalRegionName').innerText = `${item.region} (Prioritas #${item.rank})`;
+            document.getElementById('modalRegionSub').innerText = `K-Means: T-${item.km_cluster} • Hierarchical: T-${item.hier_cluster} • FCM: T-${item.fcm_cluster}`;
+            document.getElementById('modalStatusIndicator').style.backgroundColor = meta.color;
+
+            document.getElementById('modalIkpScore').innerText = item.ikp.toFixed(2).replace('.', ',');
+            document.getElementById('modalNcpr').innerText = item.ncpr.toFixed(2).replace('.', ',');
+            document.getElementById('modalVulnScore').innerText = item.vuln.toFixed(2).replace('.', ',');
+            document.getElementById('modalAhh').innerText = `${item.ahh.toFixed(2).replace('.', ',')} Thn`;
+
+            // Fuzzy Membership Degrees
+            document.getElementById('modalMu1').innerText = item.mu[0].toFixed(2).replace('.', ',');
+            document.getElementById('modalMu2').innerText = item.mu[1].toFixed(2).replace('.', ',');
+            document.getElementById('modalMu3').innerText = item.mu[2].toFixed(2).replace('.', ',');
+
+            document.getElementById('modalStunting').innerText = `${item.stunting.toFixed(1).replace('.', ',')}%`;
+            document.getElementById('modalPoverty').innerText = `${item.poverty.toFixed(2).replace('.', ',')}%`;
+            document.getElementById('modalWater').innerText = `${item.no_water.toFixed(1).replace('.', ',')}%`;
+            document.getElementById('modalSchool').innerText = `${item.f_school.toFixed(2).replace('.', ',')} Thn`;
+
+            const ncprStatus = item.ncpr > 1.0
+                ? `mengindikasikan kondisi <strong>defisit produksi serealia</strong> terhadap konsumsi normatif penduduk (NCPR &gt; 1,00).`
+                : `mengindikasikan kondisi <strong>surplus ketersediaan pangan pokok</strong> terhadap konsumsi normatif (NCPR &le; 1,00).`;
+
+            const isAllSame = item.km_cluster === item.hier_cluster && item.hier_cluster === item.fcm_cluster;
+            const transitionNote = !isAllSame
+                ? `<strong>Analisis Wilayah Transisi (Divergensi Metode):</strong> Terjadi perbedaan penempatan klaster antara <em>K-Means (Tipologi ${item.km_cluster})</em>, <em>Hierarchical Ward (Tipologi ${item.hier_cluster})</em>, dan <em>Fuzzy C-Means (Tipologi ${item.fcm_cluster}, &mu;<sub>max</sub> = ${Math.max(...item.mu).toFixed(2).replace('.', ',')})</em>. Hal ini menandakan profil indikator provinsi berada di zona transisi antar-tipologi.`
+                : `<strong>Konsistensi Penuh 3 Algoritma:</strong> Baik <em>K-Means</em>, <em>Hierarchical Clustering</em>, maupun <em>Fuzzy C-Means (&mu; = ${Math.max(...item.mu).toFixed(2).replace('.', ',')})</em> menempatkan provinsi ini secara konsisten pada <em>Tipologi ${item.km_cluster}</em>.`;
+
+            document.getElementById('modalDiagnosis').innerHTML = `
+                <p class="mb-2"><strong>Evaluasi Pilar FSVA 2025:</strong> Dengan skor IKP sebesar <strong>${item.ikp.toFixed(2).replace('.', ',')}</strong> dan rasio konsumsi normatif (NCPR) <strong>${item.ncpr.toFixed(2).replace('.', ',')}</strong>, wilayah ini ${ncprStatus}</p>
+                <p class="mb-2">${transitionNote}</p>
+                <p><strong>Rekomendasi Intervensi Tipologi:</strong> ${meta.advice}</p>
+            `;
+
+            document.getElementById('regionModal').classList.remove('hidden');
+        };
+
+        // Switch K-Means vs Hierarchical vs Fuzzy C-Means Mode
+        function setActiveMethod(method) {
+            activeMethod = method;
+            const btnKM = document.getElementById('btnModeKMeans');
+            const btnHier = document.getElementById('btnModeHier');
+            const btnFCM = document.getElementById('btnModeFCM');
+
+            const inactiveClass = 'method-switch-btn py-2 px-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+            btnKM.className = inactiveClass;
+            btnHier.className = inactiveClass;
+            btnFCM.className = inactiveClass;
+
+            if (method === 'KMEANS') {
+                btnKM.className = 'method-switch-btn py-2 px-1.5 rounded-lg text-[11px] font-extrabold bg-sky-600 text-white shadow-sm transition cursor-pointer';
+                document.getElementById('metricSilhouette').innerText = '0,394 (K-Means)';
+                document.getElementById('metricDBI').innerText = '1,042 (Terbaik)';
+                document.getElementById('metricDesc').innerText = 'Mengelompokkan 38 provinsi ke 3 tipologi FSVA berdasarkan jarak centroid minimum pada 9 indikator terstandarisasi (Z-Score).';
+                document.getElementById('mapMethodBadge').innerText = 'Metode Aktif: K-Means Clustering';
+            } else if (method === 'HIER') {
+                btnHier.className = 'method-switch-btn py-2 px-1.5 rounded-lg text-[11px] font-extrabold bg-teal-600 text-white shadow-sm transition cursor-pointer';
+                document.getElementById('metricSilhouette').innerText = '0,378 (Ward Linkage)';
+                document.getElementById('metricDBI').innerText = '1,089 (Hierarkis)';
+                document.getElementById('metricDesc').innerText = 'Pengelompokan aglomeratif berbasis minimasi varians dalam klaster (Ward) untuk memetakan struktur kedekatan wilayah.';
+                document.getElementById('mapMethodBadge').innerText = 'Metode Aktif: Hierarchical (Ward)';
+            } else {
+                btnFCM.className = 'method-switch-btn py-2 px-1.5 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white shadow-sm transition cursor-pointer';
+                document.getElementById('metricSilhouette').innerText = '0,365 (Fuzzy m=2.0)';
+                document.getElementById('metricDBI').innerText = '1,124 (Partisi Fuzzy)';
+                document.getElementById('metricDesc').innerText = 'Menghitung derajat keanggotaan kontinyu (μ) pada setiap tipologi sehingga mampu mendeteksi provinsi zona transisi.';
+                document.getElementById('mapMethodBadge').innerText = 'Metode Aktif: Fuzzy C-Means (FCM)';
+            }
+
+            updateDashboard();
+        }
+
+        // Sync Cluster Filter UI
+        function setActiveClusterFilter(clusterVal) {
+            activeCluster = String(clusterVal);
+            currentPage = 1;
+
+            document.querySelectorAll('.cluster-btn').forEach(btn => {
+                if (btn.dataset.cluster === activeCluster) {
+                    btn.classList.add('ring-2', 'ring-sky-500', 'ring-offset-1');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-sky-500', 'ring-offset-1');
+                }
+            });
+
+            document.querySelectorAll('.cluster-card').forEach(card => {
+                if (card.dataset.cluster === activeCluster) {
+                    card.classList.add('ring-2', 'ring-sky-500', 'scale-[1.01]');
+                } else {
+                    card.classList.remove('ring-2', 'ring-sky-500', 'scale-[1.01]');
+                }
+            });
+
+            document.getElementById('filterClusterSelect').value = activeCluster;
+            updateDashboard();
+        }
+
+        // Export CSV
+        function exportCSV() {
+            const headers = ["Rank", "Provinsi", "Skor_IKP_2025", "Indeks_Kerentanan", "NCPR", "Kemiskinan_Persen", "Pengeluaran_Pangan_Persen", "Tanpa_Listrik_Persen", "Tanpa_Air_Bersih_Persen", "Lama_Sekolah_Perempuan", "Rasio_Tenaga_Kesehatan", "AHH", "Stunting_Persen", "Tipologi_KMeans", "Tipologi_Hierarchical", "Tipologi_FCM", "Mu_Tipologi1", "Mu_Tipologi2", "Mu_Tipologi3"];
+            const rows = fsvaData.map(d => [
+                d.rank, `"${d.region}"`, d.ikp, d.vuln, d.ncpr, d.poverty, d.food_exp, d.no_elec, d.no_water, d.f_school, d.health_ratio, d.ahh, d.stunting, d.km_cluster, d.hier_cluster, d.fcm_cluster, d.mu[0], d.mu[1], d.mu[2]
+            ].join(","));
+
+            const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "Pemetaan_Tipologi_FSVA_2025_KMeans_Hierarchical_FCM.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Event Listeners Setup
+        document.addEventListener('DOMContentLoaded', () => {
+            initMap();
+            initCharts();
+            updateDashboard();
+
+            // Method Switcher Buttons
+            document.getElementById('btnModeKMeans').addEventListener('click', () => setActiveMethod('KMEANS'));
+            document.getElementById('btnModeHier').addEventListener('click', () => setActiveMethod('HIER'));
+            document.getElementById('btnModeFCM').addEventListener('click', () => setActiveMethod('FCM'));
+
+            // Cluster Filter Buttons
+            document.querySelectorAll('.cluster-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    setActiveClusterFilter(e.currentTarget.dataset.cluster);
+                });
+            });
+
+            // Cluster Profile Cards Click (Toggle)
+            document.querySelectorAll('.cluster-card').forEach(card => {
+                card.addEventListener('click', (e) => {
+                    const clickedCluster = e.currentTarget.dataset.cluster;
+                    if (activeCluster === clickedCluster) {
+                        setActiveClusterFilter('ALL');
+                    } else {
+                        setActiveClusterFilter(clickedCluster);
+                    }
+                });
+            });
+
+            // Map Layer Toggles (Esri Dark Gray vs Satellite)
+            const btnDark = document.getElementById('btnLayerDark');
+            const btnSat = document.getElementById('btnLayerSat');
+
+            btnDark.addEventListener('click', () => {
+                map.removeLayer(satTileLayer);
+                map.addLayer(darkTileLayer);
+                map.addLayer(darkLabelsLayer);
+                btnDark.classList.remove('bg-slate-100', 'text-slate-700', 'hover:bg-slate-200');
+                btnDark.classList.add('bg-slate-900', 'text-sky-400', 'shadow-sm');
+                btnSat.classList.remove('bg-slate-900', 'text-sky-400', 'shadow-sm');
+                btnSat.classList.add('bg-slate-100', 'text-slate-700', 'hover:bg-slate-200');
+            });
+
+            btnSat.addEventListener('click', () => {
+                map.removeLayer(darkTileLayer);
+                map.removeLayer(darkLabelsLayer);
+                map.addLayer(satTileLayer);
+                btnSat.classList.remove('bg-slate-100', 'text-slate-700', 'hover:bg-slate-200');
+                btnSat.classList.add('bg-slate-900', 'text-sky-400', 'shadow-sm');
+                btnDark.classList.remove('bg-slate-900', 'text-sky-400', 'shadow-sm');
+                btnDark.classList.add('bg-slate-100', 'text-slate-700', 'hover:bg-slate-200');
+            });
+
+            document.getElementById('btnResetMapView').addEventListener('click', () => {
+                map.setView([-2.40, 118.00], 5);
+            });
+
+            // Search, Filter & Rows Per Page Table
+            document.getElementById('searchInput').addEventListener('input', () => {
+                currentPage = 1;
+                renderTable();
+            });
+            document.getElementById('filterClusterSelect').addEventListener('change', (e) => {
+                setActiveClusterFilter(e.target.value);
+            });
+            document.getElementById('rowsPerPageSelect').addEventListener('change', (e) => {
+                rowsPerPage = parseInt(e.target.value, 10);
+                currentPage = 1;
+                renderTable();
+            });
+
+            // Modal Close
+            const closeModal = () => document.getElementById('regionModal').classList.add('hidden');
+            document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+            document.getElementById('btnCloseModalBottom').addEventListener('click', closeModal);
+            document.getElementById('regionModal').addEventListener('click', (e) => {
+                if (e.target === document.getElementById('regionModal')) closeModal();
+            });
+
+            // Export CSV
+            document.getElementById('btnExportCSV').addEventListener('click', exportCSV);
+        });
+    </script>
+</body>
+</html>
